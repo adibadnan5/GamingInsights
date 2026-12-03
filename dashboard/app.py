@@ -19,7 +19,7 @@ from supabase import create_client
 
 st.set_page_config(
     page_title="GamingInsights | Gaming Analytics",
-    page_icon="🎮",
+    
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -80,7 +80,7 @@ try:
 except Exception as error:
     supabase_connected = False
     supabase_client = None
-    st.warning(f"Supabase connection unavailable: {error}")
+    st.warning(f"The saved-predictions service is unavailable, so new predictions cannot be saved. (Technical detail: {error})")
 
 # ---------------------------------------------------------
 # Retrieve live prediction inputs from Supabase
@@ -120,7 +120,7 @@ def load_live_predictions():
         return live_df.rename(columns=rename_map)
 
     except Exception as error:
-        st.warning(f"Unable to retrieve live predictions from Supabase: {error}")
+        st.warning(f"Saved predictions could not be loaded for the charts. (Technical detail: {error})")
         return pd.DataFrame()
 
 
@@ -396,7 +396,7 @@ st.markdown(
     """
     <div class="gi-topbar gi-topbar-brand">
       <div class="gi-brand">
-        <span class="gi-logo-icon">🎮</span>
+        <span class="gi-logo-icon">GI</span>
         <span>Gaming<span class="gradient-text">Insights</span></span>
       </div>
     </div>
@@ -480,6 +480,16 @@ st.markdown(
 # Page 1: Overview
 # ---------------------------------------------------------
 
+
+def explain_box(title, text):
+    """Plain-language box shown at the top of a page."""
+    st.markdown(
+        f'<div class="gi-explain"><div class="gi-explain-title">{title}</div>'
+        f'<p>{text}</p></div>',
+        unsafe_allow_html=True
+    )
+
+
 if page == "Overview":
 
     st.markdown(
@@ -499,10 +509,10 @@ if page == "Overview":
             <div class="panel">
               <div class="panel-head"><h3>Analytics at a Glance</h3><span class="pill">Live platform</span></div>
               <div class="stats-grid gi-hero-stats">
-                <div class="stat-card"><div class="stat-icon">📁</div><h3>{len(df):,}</h3><p>Dataset records</p></div>
-                <div class="stat-card"><div class="stat-icon">🎮</div><h3>03</h3><p>Core analytical themes</p></div>
-                <div class="stat-card"><div class="stat-icon">⚡</div><h3>Big Data</h3><p>Processing approach</p></div>
-                <div class="stat-card"><div class="stat-icon">📊</div><h3>Live</h3><p>Interactive visualisation</p></div>
+                <div class="stat-card"><div class="stat-bar"></div><h3>{len(df):,}</h3><p>Gaming records analysed</p></div>
+                <div class="stat-card"><div class="stat-bar"></div><h3>3</h3><p>Topics: gaming habits, mental health and addiction score</p></div>
+                <div class="stat-card"><div class="stat-bar"></div><h3>Big data</h3><p>Tools used to clean and store the data</p></div>
+                <div class="stat-card"><div class="stat-bar"></div><h3>Interactive</h3><p>Charts you can change and explore</p></div>
               </div>
               <div class="gi-mini-chart">
                 <h3>Gaming Behaviour Analysis</h3>
@@ -526,6 +536,15 @@ if page == "Overview":
         unsafe_allow_html=True
     )
 
+    explain_box(
+        "New here? Start with this page",
+        f"This dashboard studies a very large set of gaming records (about {len(df):,}). "
+        "It shows how gaming habits, daily routines and mood scores relate to an "
+        "addiction score from 0 to 10. Scores are grouped as Low (0 to 3), "
+        "Moderate (3 to 6) and High (6 to 10). Use the menu at the top to open each page. "
+        "Everything here is for learning and awareness. It is not a medical diagnosis."
+    )
+
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
@@ -539,7 +558,7 @@ if page == "Overview":
     )
 
     col3.metric(
-        "Average Addiction Level",
+        "Average Addiction Score (0 to 10)",
         f"{df['addiction_level'].mean():.2f}"
     )
 
@@ -573,7 +592,7 @@ if page == "Overview":
             names="Addiction Category",
             values="Number of Records",
             hole=0.55,
-            title="Distribution of Addiction Categories",
+            title="Share of Records in Each Category",
             color="Addiction Category",
             color_discrete_map={
                 "Low": "#2ECC71",
@@ -593,7 +612,7 @@ if page == "Overview":
             df_chart,
             x="addiction_level",
             nbins=40,
-            title="Distribution of Addiction Scores",
+            title="How Common Each Addiction Score Is",
             labels={
                 "addiction_level":
                     "Addiction Level"
@@ -614,9 +633,8 @@ if page == "Overview":
         )
 
     st.info(
-        "The dashboard charts use a reproducible sample "
-        f"of {chart_sample_size:,} records where necessary "
-        "to maintain interactive performance."
+        f"Some charts use a random sample of {chart_sample_size:,} records "
+        "so the page stays fast. The summary numbers use all records."
     )
 
 
@@ -635,11 +653,23 @@ elif page == "Gaming Behaviour":
 
     st.markdown(
         '<p class="subtitle">'
-        'Explore distributions and relationships among '
-        'the main gaming behaviour variables.'
+        'See how much and how often people play, and how that lines up '
+        'with the addiction score.'
         '</p>',
         unsafe_allow_html=True
     )
+
+    explain_box(
+        "How to use this page",
+        "Pick a gaming habit in the box below. The numbers and charts update straight away."
+    )
+    with st.expander("How to read these charts"):
+        st.markdown(
+            "- **Bar chart (histogram):** shows how many people fall in each range. Taller bars mean more people.\n"
+            "- **Box plot:** compares the Low, Moderate and High groups. The line inside the box is the middle value, "
+            "the box holds the middle half of people, and the dots are unusual cases.\n"
+            "- **Dot chart (scatter plot):** each dot is one person. Dots that rise from left to right mean the two things go up together."
+        )
 
     if not live_predictions_df.empty:
         st.info(
@@ -787,11 +817,26 @@ elif page == "Mental Health Indicators":
 
     st.markdown(
         '<p class="subtitle">'
-        'Descriptive exploration of mental health '
-        'indicators in relation to gaming addiction.'
+        'See how stress, anxiety, depression, loneliness and happiness scores '
+        'compare across the Low, Moderate and High groups.'
         '</p>',
         unsafe_allow_html=True
     )
+
+    explain_box(
+        "Please read first",
+        "These are scores recorded in the dataset. They are not a health check. "
+        "In this dataset the scores look very similar across the three groups, so please do "
+        "not read them as proof that gaming causes stress, anxiety or low mood."
+    )
+    with st.expander("How to read these charts"):
+        st.markdown(
+            "- **Bar chart (histogram):** shows how many people have each score.\n"
+            "- **Box plot:** compares the three groups. If the boxes sit at the same height, the groups are alike.\n"
+            "- **Colour grid (heatmap):** shows how strongly two things are linked. "
+            "A number near 1 means they rise together, near -1 means one rises as the other falls, "
+            "and near 0 means there is no clear link."
+        )
 
     mental_health_variables = [
         "stress_level",
@@ -929,10 +974,19 @@ elif page == "Addiction Prediction":
 
     st.markdown(
         '<p class="subtitle">'
-        'Enter gaming behaviour and lifestyle information '
-        'to generate an analytical prediction.'
+        'Enter your usual gaming and lifestyle habits to get an estimated '
+        'addiction score from 0 to 10.'
         '</p>',
         unsafe_allow_html=True
+    )
+
+    explain_box(
+        "How it works",
+        "Fill in the seven boxes with your usual habits and press Generate Prediction. "
+        "You will see a score from 0 to 10 and a category (Low, Moderate or High), "
+        "with suggestions you can act on. The form does not ask for your name or any personal details. "
+        "Hover over the small question mark next to a box to see what it means. "
+        "The result is an estimate based on patterns in the dataset. It is not a diagnosis."
     )
 
     with st.form("prediction_form"):
@@ -943,6 +997,7 @@ elif page == "Addiction Prediction":
 
             daily_gaming_hours = st.number_input(
                 "Daily gaming hours",
+                help="Hours you usually play on a normal day.",
                 min_value=0.0,
                 max_value=24.0,
                 value=4.0,
@@ -951,6 +1006,7 @@ elif page == "Addiction Prediction":
 
             weekly_sessions = st.number_input(
                 "Weekly gaming sessions",
+                help="How many separate times you sit down to play in a week.",
                 min_value=0,
                 max_value=50,
                 value=20,
@@ -959,6 +1015,7 @@ elif page == "Addiction Prediction":
 
             night_gaming_ratio = st.slider(
                 "Night gaming ratio",
+                help="Share of your gaming that happens late at night. 0 means never at night, 1 means always at night.",
                 min_value=0.0,
                 max_value=1.0,
                 value=0.50,
@@ -967,6 +1024,7 @@ elif page == "Addiction Prediction":
 
             toxic_exposure = st.slider(
                 "Toxic gaming exposure",
+                help="How often you meet rude or hostile players. 0 means never, 1 means almost always.",
                 min_value=0.0,
                 max_value=1.0,
                 value=0.25,
@@ -977,6 +1035,7 @@ elif page == "Addiction Prediction":
 
             sleep_hours = st.number_input(
                 "Daily sleep hours",
+                help="Hours you usually sleep each day.",
                 min_value=0.0,
                 max_value=24.0,
                 value=7.0,
@@ -985,6 +1044,7 @@ elif page == "Addiction Prediction":
 
             exercise_hours = st.number_input(
                 "Daily exercise hours",
+                help="Hours of exercise or sport you usually do each day.",
                 min_value=0.0,
                 max_value=24.0,
                 value=1.5,
@@ -993,6 +1053,7 @@ elif page == "Addiction Prediction":
 
             screen_time_total = st.number_input(
                 "Total daily screen time",
+                help="All screen time in a day (gaming, study, work, video, social media). It cannot be lower than your gaming hours.",
                 min_value=0.0,
                 max_value=24.0,
                 value=8.0,
@@ -1084,14 +1145,14 @@ elif page == "Addiction Prediction":
                         .insert(prediction_record)
                         .execute()
                     )
-                    st.success("Prediction successfully saved to Supabase.")
+                    st.success("Your prediction was saved and will appear on the Prediction History page.")
                 except Exception as error:
                     st.warning(
-                        f"Prediction generated, but could not be saved to Supabase: {error}"
+                        f"Your result is shown below, but it could not be saved to the history page. (Technical detail: {error})"
                     )
             else:
                 st.warning(
-                    "Supabase is unavailable. This prediction was not saved."
+                    "Your result is shown below, but it could not be saved because the history service is unavailable."
                 )
 
             result_colour = category_colour(
@@ -1165,7 +1226,7 @@ elif page == "Addiction Prediction":
 
             with result_col2:
 
-                st.markdown("### Prediction Outcome")
+                st.markdown("### Your Result")
 
                 st.markdown(
                     f"""
@@ -1178,8 +1239,9 @@ elif page == "Addiction Prediction":
                             <strong>{prediction:.2f}/10</strong>
                         </p>
                         <p>
-                            Prediction model:
+                            Method used:
                             <strong>{model_name}</strong>
+                            (a machine-learning model)
                         </p>
                     </div>
                     """,
@@ -1189,37 +1251,34 @@ elif page == "Addiction Prediction":
             if category == "Low":
 
                 st.success(
-                    "The entered behaviour is associated "
-                    "with a low analytical addiction level."
+                    "Your habits point to a low addiction score "
+                    "compared with the people in the dataset."
                 )
 
             elif category == "Moderate":
 
                 st.warning(
-                    "The entered behaviour is associated "
-                    "with a moderate analytical addiction "
-                    "level. Reviewing gaming and screen-time "
-                    "habits may be beneficial."
+                    "Your habits point to a moderate addiction score "
+                    "compared with the people in the dataset. "
+                    "It may help to review your gaming and screen time."
                 )
 
             else:
 
                 st.error(
-                    "The entered behaviour is associated "
-                    "with a high analytical addiction level. "
-                    "Consider reviewing gaming habits and "
-                    "seeking appropriate support if gaming "
-                    "is affecting daily life."
+                    "Your habits point to a high addiction score "
+                    "compared with the people in the dataset. "
+                    "Consider cutting back, and talk to someone you trust or a "
+                    "professional if gaming is affecting your daily life."
                 )
 
             # ---------------------------------------------------------
             # Prescriptive Analytics: personalised recommendations
             # ---------------------------------------------------------
-            st.markdown("### Personalised Recommendations")
+            st.markdown("### Suggestions for You")
             st.caption(
-                "Recommendations are generated from the submitted input. "
-                "Only factors that cross the configured review thresholds "
-                "are highlighted; factors within range are not flagged."
+                "These suggestions come from the numbers you entered. "
+                "Only habits that are above or below the recommended level are listed."
             )
 
             recommendations = generate_prescriptive_recommendations(
@@ -1240,26 +1299,22 @@ elif page == "Addiction Prediction":
                         st.write(item["advice"])
             else:
                 st.success(
-                    "No specific behaviour factor crossed the current "
-                    "recommendation thresholds. Continue maintaining "
-                    "your existing habits and review them regularly."
+                    "None of your habits are above or below the recommended level. "
+                    "Keep up your routine and check it from time to time."
                 )
 
             st.caption(
-                "Note: These are rule-based educational suggestions, "
-                "not medical advice. Thresholds and targets should be "
-                "validated against the project dataset and supervisor "
-                "guidance; they do not guarantee a lower predicted score."
+                "These are general educational suggestions, not medical advice. "
+                "Following them does not guarantee a lower score."
             )
 
             st.markdown(
                 """
                 <div class="disclaimer">
                     <strong>Important:</strong>
-                    This result is generated from patterns in
-                    the project dataset. It is not a medical
-                    diagnosis and should not replace assessment
-                    by a qualified professional.
+                    This result comes from patterns in the project dataset.
+                    It is not a medical diagnosis and does not replace
+                    advice from a qualified professional.
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -1280,14 +1335,20 @@ elif page == "Prediction History":
 
     st.markdown(
         '<p class="subtitle">'
-        'Review predictions previously generated and saved in Supabase.'
+        'Review the predictions that were generated on this dashboard.'
         '</p>',
         unsafe_allow_html=True
     )
 
+    explain_box(
+        "What you see here",
+        "Each row is one prediction made on this dashboard. Only the numbers entered and the result are saved. "
+        "No names or personal details are stored."
+    )
+
     if not supabase_connected or supabase_client is None:
         st.warning(
-            "Supabase is currently unavailable. Prediction history cannot be loaded."
+            "Saved predictions cannot be loaded right now. Please try again later."
         )
     else:
         try:
@@ -1390,7 +1451,7 @@ elif page == "Prediction History":
                     st.rerun()
 
         except Exception as error:
-            st.error(f"Unable to retrieve prediction history from Supabase: {error}")
+            st.error(f"Saved predictions could not be loaded. Please try again later. (Technical detail: {error})")
 
 
 
@@ -1405,7 +1466,7 @@ elif page == "Stakeholder Insights":
         unsafe_allow_html=True
     )
     st.markdown(
-        '<p class="subtitle">Explore how gaming behaviour analytics can inform gamers, parents, public health stakeholders and the research community.</p>',
+        '<p class="subtitle">See what the findings mean for gamers, parents, public health workers and researchers. Choose the tab that fits you.</p>',
         unsafe_allow_html=True
     )
 
@@ -1436,7 +1497,7 @@ elif page == "Stakeholder Insights":
         )
         st.caption("Metrics are calculated from the project dataset currently loaded by the application. Addiction categories use the project's score bands: Low (≤3), Moderate (>3 to 6), and High (>6).")
 
-        st.markdown("### Analytical evidence")
+        st.markdown("### What the data shows")
         chart_left, chart_right = st.columns(2)
 
         with chart_left:
@@ -1518,7 +1579,7 @@ elif page == "Stakeholder Insights":
 
         st.markdown("### Insights for different stakeholders")
         gamer_tab, parent_tab, health_tab, research_tab = st.tabs([
-            "🎮 Gamers", "👨‍👩‍👧 Parents", "🏥 Public Health", "🔬 Researchers"
+            "Gamers", "Parents", "Public Health", "Researchers"
         ])
 
         with gamer_tab:
@@ -1568,37 +1629,40 @@ elif page == "About Project":
 
     st.markdown(
         """
+        ### In Simple Words
+
+        This dashboard looks at a very large set of gaming records.
+        It shows how much people play, how they sleep, exercise and feel,
+        and how this relates to an addiction score from 0 to 10.
+        You can explore the charts, try the prediction page with your own
+        habits, and read what the findings mean for gamers, parents,
+        health workers and researchers.
+
         ### Project Title
 
         **Big Data Analytics and Visualization of Gaming
         Behaviours and Impact on Mental Health**
 
-        ### Project Purpose
+        ### What the System Does
 
-        This project analyses a large gaming dataset to
-        identify patterns in gaming behaviour, addiction
-        levels, lifestyle factors, and mental health
-        indicators.
+        - Prepares a very large set of records using big data tools
+        - Explores the data to find patterns
+        - Shows the patterns in charts you can change
+        - Uses a model that estimates an addiction score from 0 to 10
+        - Gives simple suggestions based on your answers
 
-        The system combines:
+        ### What the Prediction Uses
 
-        - Big-data-oriented data processing
-        - Exploratory data analysis
-        - Interactive data visualisation
-        - Machine-learning regression
-        - User-friendly addiction-level prediction
+        The score is estimated from seven things: daily gaming hours,
+        weekly sessions, night gaming, toxic gaming exposure, sleep,
+        exercise and total screen time. Age and the mental health
+        scores are not used to make the prediction.
 
-        ### Prediction Scope
+        ### Please Remember
 
-        The predictive model estimates an addiction score
-        from 0 to 10 using gaming behaviour and lifestyle
-        variables. Age and mental health indicators are not
-        used as prediction inputs.
-
-        ### Ethical Limitation
-
-        All dashboard results are educational analytical
-        indicators. They must not be interpreted as clinical
-        diagnoses or proof of cause-and-effect relationships.
+        All results are for education and awareness. They are not a
+        medical diagnosis. The charts show patterns, and a pattern does
+        not prove that one thing causes another. If gaming is affecting
+        your life, please speak to a professional you trust.
         """
     )
