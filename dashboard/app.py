@@ -86,6 +86,7 @@ except Exception as error:
 # Retrieve live prediction inputs from Supabase
 # ---------------------------------------------------------
 
+@st.cache_data(ttl=60, show_spinner=False)
 def load_live_predictions():
     if not supabase_connected or supabase_client is None:
         return pd.DataFrame()
@@ -128,9 +129,36 @@ def load_live_predictions():
 # Load resources
 # ---------------------------------------------------------
 
-@st.cache_data
+DATA_COLUMNS = [
+    "daily_gaming_hours", "weekly_sessions", "years_gaming", "sleep_hours",
+    "exercise_hours", "stress_level", "anxiety_score", "depression_score",
+    "addiction_level", "multiplayer_ratio", "toxic_exposure",
+    "violent_games_ratio", "mobile_gaming_ratio", "night_gaming_ratio",
+    "weekend_gaming_hours", "streaming_hours", "microtransactions_spending",
+    "loneliness_score", "happiness_score", "screen_time_total",
+    "addiction_category"
+]
+
+
+@st.cache_resource(show_spinner="Loading dataset...")
 def load_data():
-    return pd.read_parquet(DATA_PATH)
+    """Load only the columns the dashboard uses, in smaller number types.
+
+    cache_resource keeps ONE shared copy in memory. (cache_data would copy
+    the full table on every click, which can exceed the free-tier memory.)
+    The table must be treated as read-only.
+    """
+    import pyarrow.dataset as ds
+
+    available = set(ds.dataset(str(DATA_PATH)).schema.names)
+    columns = [c for c in DATA_COLUMNS if c in available]
+    data = pd.read_parquet(DATA_PATH, columns=columns)
+
+    for column in data.select_dtypes(include="float64").columns:
+        data[column] = data[column].astype("float32")
+    for column in data.select_dtypes(include="int64").columns:
+        data[column] = pd.to_numeric(data[column], downcast="integer")
+    return data
 
 
 @st.cache_resource
@@ -157,7 +185,7 @@ model_name = model_package["model_name"]
 
 
 # Use a sample for interactive charts
-chart_sample_size = min(100_000, len(df))
+chart_sample_size = min(50_000, len(df))
 
 df_chart = df.sample(
     n=chart_sample_size,
@@ -200,22 +228,26 @@ if not live_predictions_df.empty:
 
     # Keep only records with a usable value for at least one feature.
     if not live_gaming_df.empty:
-        df_gaming_combined = pd.concat(
-            [df, live_gaming_df],
-            ignore_index=True,
-            sort=False
-        )
+        # Only the Gaming Behaviour page needs the full combined table.
+        if st.query_params.get("page", "Overview") == "Gaming Behaviour":
+            df_gaming_combined = pd.concat(
+                [df, live_gaming_df],
+                ignore_index=True,
+                sort=False
+            )
+        else:
+            df_gaming_combined = df
         df_chart_combined = pd.concat(
             [df_chart, live_gaming_df],
             ignore_index=True,
             sort=False
         )
     else:
-        df_gaming_combined = df.copy()
-        df_chart_combined = df_chart.copy()
+        df_gaming_combined = df
+        df_chart_combined = df_chart
 else:
-    df_gaming_combined = df.copy()
-    df_chart_combined = df_chart.copy()
+    df_gaming_combined = df
+    df_chart_combined = df_chart
 
 
 # ---------------------------------------------------------
@@ -1164,6 +1196,7 @@ elif page == "Addiction Prediction":
                         .insert(prediction_record)
                         .execute()
                     )
+                    load_live_predictions.clear()
                     st.success("Your prediction was saved and will appear on the Prediction History page.")
                 except Exception as error:
                     st.warning(
@@ -1490,15 +1523,21 @@ elif page == "Stakeholder Insights":
     )
 
     # Use the project dataset directly; no illustrative or fabricated records.
-    stakeholder_df = df.copy()
+    stakeholder_df = df   # read-only: never modify this table in place
     numeric_columns = stakeholder_df.select_dtypes(include=np.number).columns.tolist()
 
     if "addiction_level" not in stakeholder_df.columns:
         st.warning("The dataset does not contain the addiction_level field required for this page.")
     else:
-        stakeholder_df["addiction_category"] = stakeholder_df["addiction_level"].apply(
-            convert_addiction_category
-        )
+        if "addiction_category" not in stakeholder_df.columns:
+            stakeholder_df = stakeholder_df.assign(
+                addiction_category=np.select(
+                    [stakeholder_df["addiction_level"] <= 3,
+                     stakeholder_df["addiction_level"] <= 6],
+                    ["Low", "Moderate"],
+                    default="High"
+                )
+            )
 
         total_records = len(stakeholder_df)
         avg_gaming = stakeholder_df["daily_gaming_hours"].mean() if "daily_gaming_hours" in stakeholder_df else np.nan
