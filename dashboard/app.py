@@ -785,7 +785,6 @@ elif page == "Gaming Behaviour":
         x=selected_variable,
         y="addiction_level",
         opacity=0.35,
-        trendline="ols",
         title=(
             f"{format_variable_name(selected_variable)} "
             "and Addiction Level"
@@ -795,6 +794,26 @@ elif page == "Gaming Behaviour":
                 "Addiction Level"
         }
     )
+
+    # Simple straight-line trend (numpy), so the app does not need statsmodels
+    trend_data = df_chart_combined[[selected_variable, "addiction_level"]].dropna()
+    if len(trend_data) > 1 and trend_data[selected_variable].nunique() > 1:
+        slope, intercept = np.polyfit(
+            trend_data[selected_variable],
+            trend_data["addiction_level"],
+            1
+        )
+        trend_x = np.array([
+            trend_data[selected_variable].min(),
+            trend_data[selected_variable].max()
+        ])
+        scatter_figure.add_scatter(
+            x=trend_x,
+            y=slope * trend_x + intercept,
+            mode="lines",
+            name="Trend line",
+            line=dict(color="#ffffff", width=2)
+        )
 
     st.plotly_chart(
         scatter_figure,
