@@ -273,8 +273,158 @@ def category_colour(category):
     return colours.get(category, "#3366CC")
 
 
+
+LIGHT_CSS = """
+:root{--bg:#f3f6fc;--surface:#ffffff;--surface2:#eaf0fa;--border:rgba(27,37,64,.16);--text:#1b2540;--muted:#4a5878}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]{background:#f3f6fc !important;color:#1b2540}
+.stApp p,.stApp li,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp h5,.stApp h6,
+[data-testid="stMarkdownContainer"],[data-testid="stWidgetLabel"] p,[data-testid="stMetricLabel"] p,
+[data-testid="stMetricValue"],[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{color:#1b2540 !important}
+[data-testid="stCaptionContainer"] p{color:#46536f !important}
+.gradient-text{color:#1f6fd1 !important}
+.hero,.hero-grid{background:transparent}
+.hero{background:#ffffff;border-color:rgba(27,37,64,.14)}
+.hero h1,.hero p,.panel h3,.stat-card h3,.stat-card p,.section-title,.lead{color:#1b2540 !important}
+.panel,.stat-card,div[data-testid="stMetric"],.gi-mini-chart{background:#ffffff !important;border-color:rgba(27,37,64,.16) !important}
+.stat-card p,.hero p,.lead,.note{color:#46536f !important}
+.gi-explain{background:rgba(31,111,209,.08) !important;border-color:rgba(31,111,209,.35) !important}
+.gi-explain-title{color:#12306a !important}
+.gi-explain p{color:#1b2540 !important}
+.gi-status-line,.gi-status-line span,.gi-status-line b{color:#46536f !important}
+[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"],input,textarea{background:#ffffff !important;color:#1b2540 !important;border-color:rgba(27,37,64,.25) !important}
+[data-baseweb="popover"] ul,[data-baseweb="menu"]{background:#ffffff !important;color:#1b2540 !important}
+[data-baseweb="popover"] li{color:#1b2540 !important}
+[data-testid="stExpander"],[data-testid="stExpander"] details{background:#ffffff !important;border-color:rgba(27,37,64,.18) !important}
+[data-testid="stExpander"] summary,[data-testid="stExpander"] summary p{color:#1b2540 !important}
+.stButton>button[kind="secondary"],button[data-testid="stBaseButton-secondary"]{background:#ffffff !important;color:#1b2540 !important;border:1px solid rgba(27,37,64,.25) !important}
+.stButton>button[kind="primary"],button[data-testid="stBaseButton-primary"]{color:#ffffff !important}
+.st-key-gi_navbar button p{color:#1b2540 !important;-webkit-text-fill-color:#1b2540 !important}
+.st-key-gi_navbar button[data-testid="stBaseButton-primary"] p{color:#1f6fd1 !important;-webkit-text-fill-color:#1f6fd1 !important}
+.stButton button[data-testid="stBaseButton-secondary"] p{-webkit-text-fill-color:#1b2540 !important}
+[data-testid="stTabs"] button p,[data-baseweb="tab"] p{color:#1b2540 !important}
+[data-testid="stAlert"] *{color:#1b2540 !important}
+[data-testid="stAlert"]>div{background:#e6eefb !important;border:1px solid rgba(27,37,64,.18) !important}
+[data-testid="stForm"]{background:#ffffff !important;border-color:rgba(27,37,64,.16) !important}
+[data-testid="stNumberInput"] button{background:#e6eefb !important;color:#1b2540 !important;border-color:rgba(27,37,64,.2) !important}
+[data-testid="stNumberInput"] button svg{fill:#1b2540 !important;color:#1b2540 !important}
+[data-testid="stTooltipIcon"] svg,[data-testid="stTooltipHoverTarget"] svg{color:#46536f !important;fill:#46536f !important;stroke:#46536f !important}
+.stDataFrame,[data-testid="stDataFrame"]{background:#ffffff}
+"""
+
+
 def format_variable_name(variable):
     return variable.replace("_", " ").title()
+
+
+# Plain-language names, descriptions and chart helpers -------------------------
+VARIABLE_INFO = {
+    "daily_gaming_hours": "Hours the person plays on a normal day (0 to 24).",
+    "weekly_sessions": "How many separate times the person sits down to play in a week.",
+    "years_gaming": "Number of years the person has been playing games.",
+    "night_gaming_ratio": "Share of gaming that happens late at night. 0 means never at night, 1 means always at night.",
+    "weekend_gaming_hours": "Total hours played over a weekend (0 to 48).",
+    "multiplayer_ratio": "Share of gaming time spent in multiplayer games (0 to 1).",
+    "toxic_exposure": "How often the person meets rude or hostile players. 0 means never, 1 means almost always.",
+    "violent_games_ratio": "Share of gaming time spent on violent games (0 to 1).",
+    "mobile_gaming_ratio": "Share of gaming time spent on a mobile phone (0 to 1).",
+    "streaming_hours": "Hours spent watching or streaming games.",
+    "microtransactions_spending": "Money spent on in-game purchases.",
+    "screen_time_total": "All screen time in a day, including gaming, study, work and video (0 to 24 hours).",
+    "stress_level": "Self-reported stress score from 1 (low) to 10 (high).",
+    "anxiety_score": "Anxiety score from 0 (low) to 10 (high).",
+    "depression_score": "Depression score from 0 (low) to 10 (high).",
+    "loneliness_score": "Loneliness score from 0 (low) to 10 (high).",
+    "happiness_score": "Happiness score from 0 (low) to 10 (high).",
+}
+
+CHART_LABELS = {column: format_variable_name(column) for column in df.columns}
+CHART_LABELS.update({
+    "addiction_level": "Addiction score (0 to 10)",
+    "addiction_category": "Category",
+    "daily_gaming_hours": "Daily gaming hours",
+    "screen_time_total": "Total screen time (hours)",
+    "count": "Number of records",
+    "Addiction Level": "Addiction score (0 to 10)",
+})
+
+
+def _share(category):
+    return f"{(df['addiction_category'] == category).mean() * 100:.0f}%"
+
+
+def _name(variable):
+    return format_variable_name(variable).lower()
+
+
+# One plain-language sentence under each chart. A function is evaluated when the chart is drawn.
+CHART_CAPTIONS = {
+    "category_figure": lambda: (
+        "Each slice is the share of records in one category. "
+        f"About {_share('Low')} of records are Low, {_share('Moderate')} are Moderate and {_share('High')} are High."
+    ),
+    "addiction_figure": (
+        "Each bar counts how many records have a given addiction score. "
+        "Tall bars on the left mean most people score low, and only a few score above 6."
+    ),
+    "distribution_figure": lambda: (
+        f"Each bar counts the records in one range of {_name(selected_variable)}. "
+        "Taller bars mean more people. A long tail to the right means a few people have very high values."
+    ),
+    "box_figure": lambda: (
+        "Each box covers the middle half of the records in a category and the line inside is the middle value. "
+        f"If the High box sits far above the Low box, {_name(selected_variable)} is strongly linked to the category."
+    ),
+    "scatter_figure": lambda: (
+        f"Each dot is one record and the straight line is the overall trend. If the line rises from left to right, "
+        f"higher values of {_name(selected_variable)} go with a higher addiction score. "
+        "Dots lined up along the top are scores capped at 10."
+    ),
+    "mental_distribution": lambda: (
+        f"Each bar counts how many records have each {_name(selected_indicator)} value. "
+        "A flat set of bars means all values are about equally common."
+    ),
+    "mental_box": (
+        "If the three boxes sit at the same height, the score is the same in every category, "
+        "so this indicator does not change with the addiction category."
+    ),
+    "correlation_figure": (
+        "Each square shows how strongly two things move together, from -1 to 1. A dark red square near 1 means they rise "
+        "together. A pale square near 0 means no clear link. The diagonal is always 1 because each item matches itself."
+    ),
+    "gauge": "The needle shows your estimated score. Green is Low (0 to 3), yellow is Moderate (3 to 6) and red is High (6 to 10).",
+    "history_chart": "Each bar counts how many saved predictions fell in that category.",
+    "score_chart": "Each bar counts the saved predictions that have a given score.",
+    "fig_scatter": "Each dot is one record. The cloud rises from left to right, which means more daily gaming hours goes with a higher addiction score.",
+    "fig_corr": "Longer bars mean a stronger link with the addiction score. Only daily gaming hours and screen time show a clear link. The other habits are close to zero.",
+    "fig_indicators": "Bars of the same height in Low, Moderate and High mean the indicator does not change with the category.",
+}
+
+
+def show_chart(fig, caption=None):
+    """Draw a Plotly chart with plain labels, the chosen colour mode and a one-line explanation."""
+    light = st.session_state.get("gi_light", False)
+    text_colour = "#1b2540" if light else "#e7eaf6"
+    grid_colour = "rgba(27,37,64,.12)" if light else "rgba(255,255,255,.10)"
+    fig.update_layout(
+        template="plotly_white" if light else "plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=text_colour, size=13),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, title_text=""),
+    )
+    fig.update_xaxes(gridcolor=grid_colour)
+    fig.update_yaxes(gridcolor=grid_colour)
+    for axis in list(fig.select_xaxes()) + list(fig.select_yaxes()):
+        title = axis.title.text if axis.title is not None else None
+        if title:
+            axis.update(title_text=CHART_LABELS.get(title, title))
+    for trace in fig.data:
+        if getattr(trace, "name", None) == "Trend line":
+            trace.update(line=dict(color=text_colour, width=3))
+    st.plotly_chart(fig, use_container_width=True, theme=None)
+    text = caption() if callable(caption) else caption
+    if text:
+        st.caption(text)
 
 
 
@@ -500,13 +650,20 @@ with st.container(key="gi_navbar"):
                 st.query_params["page"] = target_page
                 st.rerun()
 
-# Compact project status line
-st.markdown(
-    f'<div class="gi-status-line"><span>Dataset records: <b>{len(df):,}</b></span>'
-    f'<span>Saved prediction records: <b>{len(live_predictions_df):,}</b></span>'
-    f'<span>Model: <b>{model_name}</b></span></div>',
-    unsafe_allow_html=True
-)
+# Compact project status line and colour mode switch
+status_column, theme_column = st.columns([5, 1.3], vertical_alignment="center")
+with status_column:
+    st.markdown(
+        f'<div class="gi-status-line"><span>Dataset records: <b>{len(df):,}</b></span>'
+        f'<span>Saved prediction records: <b>{len(live_predictions_df):,}</b></span>'
+        f'<span>Model: <b>{model_name}</b></span></div>',
+        unsafe_allow_html=True
+    )
+with theme_column:
+    st.toggle("Light mode", key="gi_light", help="Switch between dark and light colours.")
+
+if st.session_state.get("gi_light", False):
+    st.markdown(f"<style>{LIGHT_CSS}</style>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------
 # Page 1: Overview
@@ -516,8 +673,10 @@ st.markdown(
 def explain_box(title, text):
     """Plain-language box shown at the top of a page."""
     st.markdown(
-        f'<div class="gi-explain"><div class="gi-explain-title">{title}</div>'
-        f'<p>{text}</p></div>',
+        f'<div class="gi-explain" style="background:rgba(67,165,255,.09);border:1px solid rgba(67,165,255,.30);'
+        f'border-left:5px solid #43a5ff;border-radius:12px;padding:16px 22px;margin:8px 0 24px">'
+        f'<div class="gi-explain-title" style="font-weight:700;margin-bottom:6px">{title}</div>'
+        f'<p style="margin:0;line-height:1.7">{text}</p></div>',
         unsafe_allow_html=True
     )
 
@@ -532,10 +691,6 @@ if page == "Overview":
               <div class="eyebrow">● GAMING ANALYTICS &amp; INSIGHTS PLATFORM</div>
               <h1>Understand Your<br><span class="gradient-text">Gaming Behaviour.</span></h1>
               <p>Explore gaming patterns, examine selected mental health indicators, and understand potential gaming addiction risks through big data analytics, interactive visualisation and machine learning.</p>
-              <div class="actions">
-                <a class="btn btn-primary" href="?page=Gaming%20Behaviour">Explore Analytics →</a>
-                <a class="btn btn-secondary" href="?page=About%20Project">About the Project</a>
-              </div>
               <p class="hero-tagline">Data-driven insights. Better gaming awareness.</p>
             </div>
             <div class="panel">
@@ -559,6 +714,34 @@ if page == "Overview":
             </div>
           </div>
         </section>
+        """,
+        unsafe_allow_html=True
+    )
+
+    def go_to_page(target_page):
+        """Open another page in the same browser tab (keeps the session)."""
+        st.query_params["page"] = target_page
+
+    with st.container(key="gi_hero_actions"):
+        action_one, action_two, _action_space = st.columns([1.3, 1.3, 3.4])
+        action_one.button(
+            "Explore Analytics",
+            key="hero_explore",
+            type="primary",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("Gaming Behaviour",)
+        )
+        action_two.button(
+            "About the Project",
+            key="hero_about",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("About Project",)
+        )
+
+    st.markdown(
+        """
         <div class="section-head gi-platform-head">
           <div class="section-label">PLATFORM AT A GLANCE</div>
           <h2 class="section-title">Your Gaming Data, <span class="gradient-text">Decoded.</span></h2>
@@ -576,6 +759,19 @@ if page == "Overview":
         "Moderate (3 to 6) and High (6 to 10). Use the menu at the top to open each page. "
         "Everything here is for learning and awareness. It is not a medical diagnosis."
     )
+
+    with st.expander("About the data and how the scores work"):
+        st.markdown(
+            f"**Where the data comes from.** A public gaming and mental health dataset of 1,000,000 records. "
+            f"After checking, {1_000_000 - len(df):,} records with impossible values (for example more than 24 hours of play in a day) "
+            f"were removed, leaving {len(df):,} records.\n\n"
+            "**The addiction score.** A number from 0 to 10 in the dataset. A higher number means a higher addiction level. "
+            "It is an educational indicator and not a medical diagnosis.\n\n"
+            "**The three categories.** Low means a score up to 3, Moderate means above 3 up to 6, and High means above 6.\n\n"
+            "**What each page shows.** Gaming Behaviour looks at how people play. Mental Health Indicators looks at stress, anxiety, "
+            "depression, loneliness and happiness scores. Addiction Prediction estimates a score from your own habits. "
+            "Prediction History lists the predictions made on this site. Stakeholder Insights explains the findings for different groups."
+        )
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -633,10 +829,7 @@ if page == "Overview":
             }
         )
 
-        st.plotly_chart(
-            category_figure,
-            use_container_width=True
-        )
+        show_chart(category_figure, caption=CHART_CAPTIONS.get("category_figure"))
 
     with chart_col2:
 
@@ -659,10 +852,7 @@ if page == "Overview":
             showlegend=False
         )
 
-        st.plotly_chart(
-            addiction_figure,
-            use_container_width=True
-        )
+        show_chart(addiction_figure, caption=CHART_CAPTIONS.get("addiction_figure"))
 
     st.info(
         f"Some charts use a random sample of {chart_sample_size:,} records "
@@ -736,6 +926,7 @@ elif page == "Gaming Behaviour":
         gaming_variables,
         format_func=format_variable_name
     )
+    st.caption(VARIABLE_INFO.get(selected_variable, ""))
 
     metric1, metric2, metric3, metric4 = st.columns(4)
 
@@ -774,10 +965,7 @@ elif page == "Gaming Behaviour":
             color_discrete_sequence=["#3366CC"]
         )
 
-        st.plotly_chart(
-            distribution_figure,
-            use_container_width=True
-        )
+        show_chart(distribution_figure, caption=CHART_CAPTIONS.get("distribution_figure"))
 
     with chart_col2:
 
@@ -804,10 +992,7 @@ elif page == "Gaming Behaviour":
             )
         )
 
-        st.plotly_chart(
-            box_figure,
-            use_container_width=True
-        )
+        show_chart(box_figure, caption=CHART_CAPTIONS.get("box_figure"))
 
     scatter_figure = px.scatter(
         df_chart_combined.sample(
@@ -847,10 +1032,7 @@ elif page == "Gaming Behaviour":
             line=dict(color="#ffffff", width=2)
         )
 
-    st.plotly_chart(
-        scatter_figure,
-        use_container_width=True
-    )
+    show_chart(scatter_figure, caption=CHART_CAPTIONS.get("scatter_figure"))
 
 
 # ---------------------------------------------------------
@@ -902,6 +1084,7 @@ elif page == "Mental Health Indicators":
         mental_health_variables,
         format_func=format_variable_name
     )
+    st.caption(VARIABLE_INFO.get(selected_indicator, ""))
 
     col1, col2, col3 = st.columns(3)
 
@@ -935,10 +1118,7 @@ elif page == "Mental Health Indicators":
             color_discrete_sequence=["#8E44AD"]
         )
 
-        st.plotly_chart(
-            mental_distribution,
-            use_container_width=True
-        )
+        show_chart(mental_distribution, caption=CHART_CAPTIONS.get("mental_distribution"))
 
     with mental_col2:
 
@@ -965,10 +1145,7 @@ elif page == "Mental Health Indicators":
             )
         )
 
-        st.plotly_chart(
-            mental_box,
-            use_container_width=True
-        )
+        show_chart(mental_box, caption=CHART_CAPTIONS.get("mental_box"))
 
     correlation_columns = (
         mental_health_variables
@@ -984,11 +1161,24 @@ elif page == "Mental Health Indicators":
         .corr()
         .round(2)
     )
+    mental_correlation = mental_correlation.rename(
+        index=format_variable_name,
+        columns=format_variable_name
+    )
+    link_gaming = mental_correlation.loc["Daily Gaming Hours", "Addiction Level"]
+    link_screen = mental_correlation.loc["Screen Time Total", "Addiction Level"]
+    explain_box(
+        "What this chart tells you",
+        f"Daily gaming hours has a strong link with the addiction level ({link_gaming:.2f}) and screen time has a moderate link "
+        f"({link_screen:.2f}). Stress, anxiety, depression, loneliness and happiness have no clear link with gaming or with the "
+        "addiction level (numbers close to 0.00)."
+    )
 
     correlation_figure = px.imshow(
         mental_correlation,
-        text_auto=True,
+        text_auto=".2f",
         aspect="auto",
+        labels=dict(color="Link strength"),
         color_continuous_scale="RdBu_r",
         zmin=-1,
         zmax=1,
@@ -998,10 +1188,7 @@ elif page == "Mental Health Indicators":
         )
     )
 
-    st.plotly_chart(
-        correlation_figure,
-        use_container_width=True
-    )
+    show_chart(correlation_figure, caption=CHART_CAPTIONS.get("correlation_figure"))
 
     st.warning(
         "These values are analysed as dataset indicators. "
@@ -1271,10 +1458,7 @@ elif page == "Addiction Prediction":
                     )
                 )
 
-                st.plotly_chart(
-                    gauge,
-                    use_container_width=True
-                )
+                show_chart(gauge, caption=CHART_CAPTIONS.get("gauge"))
 
             with result_col2:
 
@@ -1454,7 +1638,7 @@ elif page == "Prediction History":
                         },
                         title="Prediction Categories"
                     )
-                    st.plotly_chart(history_chart, use_container_width=True)
+                    show_chart(history_chart, caption=CHART_CAPTIONS.get("history_chart"))
 
                 with history_col2:
                     score_chart = px.histogram(
@@ -1464,7 +1648,7 @@ elif page == "Prediction History":
                         title="Distribution of Predicted Scores",
                         labels={"predicted_score": "Predicted score"}
                     )
-                    st.plotly_chart(score_chart, use_container_width=True)
+                    show_chart(score_chart, caption=CHART_CAPTIONS.get("score_chart"))
 
                 display_df = history_df.copy()
                 if "created_at" in display_df.columns:
@@ -1572,7 +1756,7 @@ elif page == "Stakeholder Insights":
                     labels={"daily_gaming_hours": "Daily gaming hours", "addiction_level": "Addiction level score"},
                     title=f"Daily Gaming Hours and Addiction Level (r = {corr_value:.2f})"
                 )
-                st.plotly_chart(fig_scatter, use_container_width=True)
+                show_chart(fig_scatter, caption=CHART_CAPTIONS.get("fig_scatter"))
             else:
                 st.info("Daily gaming hours data is unavailable for this visualisation.")
 
@@ -1604,7 +1788,7 @@ elif page == "Stakeholder Insights":
                     color="Correlation",
                     color_continuous_scale="RdBu"
                 )
-                st.plotly_chart(fig_corr, use_container_width=True)
+                show_chart(fig_corr, caption=CHART_CAPTIONS.get("fig_corr"))
             else:
                 st.info("There are not enough selected numerical fields to calculate correlations.")
 
@@ -1633,7 +1817,7 @@ elif page == "Stakeholder Insights":
                     title="Average Selected Indicators by Addiction Category",
                     labels={"addiction_category": "Addiction category", "Average": "Average value"}
                 )
-                st.plotly_chart(fig_indicators, use_container_width=True)
+                show_chart(fig_indicators, caption=CHART_CAPTIONS.get("fig_indicators"))
 
         st.markdown("### Insights for different stakeholders")
         gamer_tab, parent_tab, health_tab, research_tab = st.tabs([
@@ -1724,3 +1908,21 @@ elif page == "About Project":
         your life, please speak to a professional you trust.
         """
     )
+
+    with st.expander("Glossary: words used in this dashboard"):
+        st.markdown(
+            "- **Addiction score:** a number from 0 to 10 in the dataset. Higher means a higher addiction level.\n"
+            "- **Low, Moderate, High:** groups of the score (up to 3, above 3 to 6, above 6).\n"
+            "- **Correlation or link strength:** a number from -1 to 1 showing whether two things rise together (near 1), "
+            "move in opposite directions (near -1) or are unrelated (near 0). It does not prove one causes the other.\n"
+            "- **Histogram (bar chart):** shows how many records fall in each range of values.\n"
+            "- **Box plot:** shows the middle half of the values in a box, with a line at the middle value.\n"
+            "- **Prediction:** an estimate made by a model that learned patterns from the dataset. It is not a diagnosis."
+        )
+
+    with st.expander("Data dictionary: what each variable means"):
+        dictionary = pd.DataFrame(
+            [(format_variable_name(name), text) for name, text in VARIABLE_INFO.items()],
+            columns=["Variable", "Meaning"]
+        )
+        st.dataframe(dictionary, use_container_width=True, hide_index=True)
